@@ -18,13 +18,14 @@ public class MainActivity extends Activity implements SensorEventListener {
  String[] units={"м/с²","м/с²","м/с²","рад/с","мкТл","лк","","","см","гПа","°C",""};
  @Override public void onCreate(Bundle b){
  super.onCreate(b); sm=(SensorManager)getSystemService(SENSOR_SERVICE);
- w=new WebView(this); w.setBackgroundColor(Color.rgb(20,20,20));
+ android.widget.FrameLayout root=new android.widget.FrameLayout(this);root.setBackgroundColor(Color.rgb(20,20,20));
+ w=new WebView(this);root.addView(w,new android.widget.FrameLayout.LayoutParams(-1,-1)); w.setBackgroundColor(Color.rgb(20,20,20));
  getWindow().setStatusBarColor(Color.rgb(20,20,20));getWindow().setNavigationBarColor(Color.rgb(20,20,20));
- if(Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);w.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets a=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(a.left,a.top,a.right,a.bottom);return i;});}
+ if(Build.VERSION.SDK_INT>=30){getWindow().setDecorFitsSystemWindows(false);root.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets a=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(a.left,a.top,a.right,a.bottom);return i;});}
  w.getSettings().setJavaScriptEnabled(true);w.getSettings().setDomStorageEnabled(true);w.getSettings().setAllowFileAccess(false);w.getSettings().setAllowContentAccess(false);w.getSettings().setBlockNetworkLoads(true);
  w.addJavascriptInterface(new Bridge(),"DroidNative");
  w.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}});
- setContentView(w);w.loadUrl("file:///android_asset/index.html");
+ setContentView(root);root.requestApplyInsets();w.loadUrl("file:///android_asset/index.html");
  }
  @Override protected void onPause(){super.onPause();sm.unregisterListener(this);}
  @Override protected void onDestroy(){sm.unregisterListener(this);w.removeJavascriptInterface("DroidNative");w.destroy();super.onDestroy();}
@@ -36,7 +37,7 @@ public class MainActivity extends Activity implements SensorEventListener {
  @JavascriptInterface public String snapshot(){JSONObject j=new JSONObject();try{
  j.put("model",Build.MODEL);j.put("manufacturer",Build.MANUFACTURER);j.put("os","Android "+Build.VERSION.RELEASE);j.put("sdk",Build.VERSION.SDK_INT);j.put("patch",Build.VERSION.SECURITY_PATCH);j.put("abi",android.text.TextUtils.join(", ",Build.SUPPORTED_ABIS));j.put("bits",android.os.Process.is64Bit()?64:32);j.put("cores",Runtime.getRuntime().availableProcessors());j.put("soc",Build.VERSION.SDK_INT>=31?Build.SOC_MODEL:Build.HARDWARE);j.put("vendor",Build.VERSION.SDK_INT>=31?Build.SOC_MANUFACTURER:Build.MANUFACTURER);j.put("freq",freq());
  ActivityManager.MemoryInfo m=new ActivityManager.MemoryInfo();((ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m);j.put("ram",size(m.totalMem));j.put("freeRam",size(m.availMem));
- Display d=getWindowManager().getDefaultDisplay();Display.Mode mode=d.getMode();j.put("display",mode.getPhysicalWidth()+" × "+mode.getPhysicalHeight());j.put("hz",d.getRefreshRate()+" Hz");
+ Display d=getWindowManager().getDefaultDisplay();Display.Mode mode=d.getMode();j.put("display",mode.getPhysicalWidth()+" × "+mode.getPhysicalHeight());j.put("hz",Math.round(d.getRefreshRate())+" Hz");
  StatFs fs=new StatFs(Environment.getDataDirectory().getPath());j.put("disk",size(fs.getTotalBytes()));j.put("freeDisk",size(fs.getAvailableBytes()));
  Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));if(b!=null){int level=b.getIntExtra(BatteryManager.EXTRA_LEVEL,-1),scale=b.getIntExtra(BatteryManager.EXTRA_SCALE,100);if(level>=0&&scale>0)j.put("charge",level*100/scale);j.put("plugged",b.getIntExtra(BatteryManager.EXTRA_PLUGGED,0)!=0);int t=b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,Integer.MIN_VALUE);if(t!=Integer.MIN_VALUE)j.put("temp",t/10.0+" °C");j.put("voltage",b.getIntExtra(BatteryManager.EXTRA_VOLTAGE,0)+" mV");}
  BatteryManager bm=(BatteryManager)getSystemService(BATTERY_SERVICE);int q=bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER);if(q>0)j.put("remaining",q/1000+" mAh");
