@@ -75,5 +75,5 @@ jobs:
           path: test-results/
       - uses: actions/upload-artifact@v4
         with:
-          name: Droid-Inspector-7.0-tested
+          name: Droid-Inspector-7.1-tested
           path: app/build/outputs/apk/debug/app-debug.apk
