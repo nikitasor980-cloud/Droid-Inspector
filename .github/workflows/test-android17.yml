@@ -23,9 +23,14 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Prepare diagnostics
+        run: |
+          mkdir -p test-results
+          df -h > test-results/host-storage.txt
+          free -h > test-results/host-memory.txt
       - uses: reactivecircus/android-emulator-runner@v2.38.0
         with:
-          api-level: '37'
+          api-level: '37.0'
           target: google_apis
           arch: x86_64
           cores: 2
@@ -33,7 +38,7 @@ jobs:
           disk-size: 8192M
           avd-name: test17
           emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu software -no-snapshot -noaudio -no-boot-anim
           script: |
             mkdir -p test-results
             adb shell getprop ro.build.version.release | tee test-results/android-version.txt
@@ -48,6 +53,12 @@ jobs:
             adb logcat -d > test-results/logcat.txt
             adb shell pidof com.droidinspector.app
             adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep com.droidinspector.app
+      - name: Collect emulator diagnostics
+        if: always()
+        run: |
+          adb devices > test-results/devices.txt || true
+          adb logcat -d > test-results/final-logcat.txt 2>&1 || true
+          ls -la ~/.android/avd > test-results/avd.txt 2>&1 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
