@@ -7,7 +7,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -29,6 +29,7 @@ jobs:
           df -h > test-results/host-storage.txt
           free -h > test-results/host-memory.txt
       - uses: reactivecircus/android-emulator-runner@v2.38.0
+        timeout-minutes: 25
         with:
           api-level: '37.0'
           target: google_apis
@@ -37,27 +38,28 @@ jobs:
           ram-size: 4096M
           disk-size: 8192M
           avd-name: test17
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 600
           emulator-options: -no-window -gpu software -no-snapshot -noaudio -no-boot-anim
           script: |
             mkdir -p test-results
-            adb shell getprop ro.build.version.release | tee test-results/android-version.txt
-            test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 37
-            adb shell cat /proc/meminfo > test-results/memory.txt
-            adb shell df -h /data > test-results/storage.txt
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb logcat -c
-            adb shell am start -W -n com.droidinspector.app/.MainActivity
+            timeout 30s adb shell getprop ro.build.version.release | tee test-results/android-version.txt
+            test "$(timeout 30s adb shell getprop ro.build.version.sdk | tr -d '\r')" = 37
+            timeout 30s adb shell cat /proc/meminfo > test-results/memory.txt
+            timeout 30s adb shell df -h /data > test-results/storage.txt
+            timeout 90s adb install -r app/build/outputs/apk/debug/app-debug.apk
+            timeout 30s adb logcat -c
+            timeout 60s adb shell am start -W -n com.droidinspector.app/.MainActivity
             sleep 15
-            adb exec-out screencap -p > test-results/screenshot.png
-            adb logcat -d > test-results/logcat.txt
-            adb shell pidof com.droidinspector.app
-            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep com.droidinspector.app
+            timeout 30s adb exec-out screencap -p > test-results/screenshot.png
+            timeout 30s adb logcat -d > test-results/logcat.txt
+            timeout 30s adb shell pidof com.droidinspector.app
+            timeout 30s adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep com.droidinspector.app
       - name: Collect emulator diagnostics
         if: always()
+        timeout-minutes: 2
         run: |
-          adb devices > test-results/devices.txt || true
-          adb logcat -d > test-results/final-logcat.txt 2>&1 || true
+          timeout 15s adb devices > test-results/devices.txt || true
+          timeout 20s adb logcat -d > test-results/final-logcat.txt 2>&1 || true
           ls -la ~/.android/avd > test-results/avd.txt 2>&1 || true
       - uses: actions/upload-artifact@v4
         if: always()
