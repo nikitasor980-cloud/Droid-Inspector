@@ -24,8 +24,11 @@ jobs:
         run: |
           python3 -c 'import re; print(re.search(r"<script>(.*?)</script>",open("app/src/main/assets/index.html").read(),re.S).group(1))' > /tmp/inspector.js
           node --check /tmp/inspector.js
+      - name: Verify overview initialization
+        run: |
+          python3 -c 's=open("app/src/main/assets/index.html").read(); assert s.index("let language=")<s.index("render();refresh();setInterval")'
       - run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: Droid-Inspector-7.0
+          name: Droid-Inspector-7.1
           path: app/build/outputs/apk/debug/app-debug.apk
