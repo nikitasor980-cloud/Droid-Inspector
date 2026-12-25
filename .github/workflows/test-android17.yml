@@ -10,6 +10,12 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Free disk space for Android 17
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android/sdk/ndk /usr/local/lib/android/sdk/cmake
+          sudo docker image prune -af || true
+          df -h
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
